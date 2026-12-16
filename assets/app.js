@@ -765,6 +765,7 @@
     var sets = ruleSets();
     var arr = sets[kind] || [];
     var item = id ? arr.filter(function (x) { return x.id === id; })[0] : { id: '', title: '', body: '' };
+    if (!item) item = { id: '', title: '', body: '' };
     openModal({
       eyebrow: kind === 'rules' ? 'Store policy' : 'Notice template', title: id ? '문구 편집' : '문구 추가', wide: true,
       foot: '',

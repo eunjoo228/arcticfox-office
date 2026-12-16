@@ -77,12 +77,11 @@ Realtime Database → **규칙**:
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /office_{collection}/{doc} {
-      allow read, write: if request.auth != null;
-    }
-    match /office_settings/{doc} {
-      allow read, write: if request.auth != null;
-    }
+    match /office_reservations/{doc} { allow read, write: if request.auth != null; }
+    match /office_customers/{doc}    { allow read, write: if request.auth != null; }
+    match /office_memos/{doc}        { allow read, write: if request.auth != null; }
+    match /office_tasks/{doc}        { allow read, write: if request.auth != null; }
+    match /office_settings/{doc}     { allow read, write: if request.auth != null; }
   }
 }
 ```
