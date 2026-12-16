@@ -352,8 +352,8 @@
     dlg = document.getElementById('modal');
     dlg.querySelector('.modal__eyebrow').textContent = opts.eyebrow || '';
     dlg.querySelector('.modal__title').textContent = opts.title || '';
-    dlg.querySelector('.modal__body').innerHTML = opts.body || '';
-    dlg.querySelector('.modal__foot').innerHTML = opts.foot !== undefined ? opts.foot : '<button type="button" class="btn btn--ghost" data-action="close-modal">닫기</button>';
+    dlg.querySelector('.modal__inner > .modal__body').innerHTML = opts.body || '';
+    dlg.querySelector('.modal__inner > .modal__foot').innerHTML = opts.foot !== undefined ? opts.foot : '<button type="button" class="btn btn--ghost" data-action="close-modal">닫기</button>';
     if (opts.wide) dlg.style.width = 'min(720px, calc(100vw - 32px))';
     else dlg.style.width = 'min(560px, calc(100vw - 32px))';
     if (!dlg.open) {
@@ -405,7 +405,7 @@
         '</div></div>' +
         '<div class="field-group full"><label>메모</label><textarea class="field" name="memo" placeholder="시술 내용, 요청 사항, 준비물 등">' + esc(r.memo || '') + '</textarea></div>' +
       '</div>' +
-      '<div class="modal__foot" style="padding:18px 0 0;border:0;background:transparent">' +
+      '<div class="modal__actions" style="padding:18px 0 0;border:0;background:transparent">' +
         (isEdit ? '<div class="left"><button type="button" class="btn btn--sm btn--danger" data-action="delete-res" data-id="' + esc(r.id) + '">삭제</button></div>' : '<span></span>') +
         '<button type="button" class="btn btn--ghost" data-action="close-modal">취소</button>' +
         '<button type="submit" class="btn btn--primary">' + (isEdit ? '저장' : '예약 추가') + '</button>' +
@@ -682,7 +682,7 @@
       foot: '',
       body: '<p class="hint" style="margin-bottom:10px">뮤즈 같은 AI가 정리해 준 JSON, 또는 내보낸 파일 내용을 그대로 붙여넣으세요. 같은 id는 덮어쓰고, 새 항목은 추가합니다.</p>' +
         '<form><div class="field-group full"><textarea class="field" name="json" style="min-height:260px;font-family:ui-monospace,Menlo,monospace;font-size:12px" placeholder=\'{"office":{"reservations":{...}}}\'></textarea></div>' +
-        '<div class="modal__foot" style="padding:18px 0 0;border:0"><span></span><button type="button" class="btn btn--ghost" data-action="close-modal">취소</button><button type="submit" class="btn btn--primary">가져오기</button></div></form>',
+        '<div class="modal__actions" style="padding:18px 0 0;border:0"><span></span><button type="button" class="btn btn--ghost" data-action="close-modal">취소</button><button type="submit" class="btn btn--primary">가져오기</button></div></form>',
       onSubmit: function (fd) {
         try {
           var payload = JSON.parse(fd.get('json'));
@@ -720,7 +720,7 @@
           '<div class="field-group"><label>이력 시술</label><input class="field" name="hservice" placeholder="예: 리터치"></div>' +
           '<div class="field-group full"><label>이력 메모</label><input class="field" name="hmemo"></div>' +
         '</div>' +
-        '<div class="modal__foot" style="padding:18px 0 0;border:0;background:transparent">' +
+        '<div class="modal__actions" style="padding:18px 0 0;border:0;background:transparent">' +
           (isEdit ? '<div class="left"><button type="button" class="btn btn--sm btn--danger" data-action="delete-customer" data-id="' + esc(c.id) + '">고객 삭제</button></div>' : '<span></span>') +
           '<button type="button" class="btn btn--ghost" data-action="close-modal">취소</button>' +
           '<button type="submit" class="btn btn--primary">저장</button>' +
@@ -773,7 +773,7 @@
         '<div class="field-group" style="margin-top:10px"><label>내용</label><textarea class="field" name="body" style="min-height:200px" required>' + esc(item.body) + '</textarea></div>' +
         (id ? '' : '<div class="field-group" style="margin-top:10px"><label>종류</label><select class="field" name="kind"><option value="rules"' + (kind === 'rules' ? ' selected' : '') + '>운영 규정</option><option value="notices"' + (kind === 'notices' ? ' selected' : '') + '>공지·문자</option></select></div>') +
         '<p class="hint" style="margin-top:10px">문구 수정은 설정에 저장되어 Firebase 연결 시 기기 간에도 함께 동기화됩니다.</p>' +
-        '<div class="modal__foot" style="padding:18px 0 0;border:0;background:transparent"><span></span>' +
+        '<div class="modal__actions" style="padding:18px 0 0;border:0;background:transparent"><span></span>' +
         (id ? '<button type="button" class="btn btn--sm btn--danger" data-action="delete-rule" data-kind="' + kind + '" data-id="' + esc(id) + '">삭제</button>' : '') +
         '<button type="button" class="btn btn--ghost" data-action="close-modal">취소</button><button type="submit" class="btn btn--primary">저장</button></div></form>',
       onSubmit: function (fd) {

@@ -502,6 +502,8 @@ dialog.modal::backdrop { background: rgba(18, 41, 30, 0.42); backdrop-filter: bl
 .modal__body { padding: 20px 22px; overflow-y: auto; }
 .modal__foot { padding: 14px 22px 18px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
 .modal__foot:empty { display: none; }
+.modal__actions { padding: 18px 0 0; border: 0; background: transparent; display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.modal__actions .left { margin-right: auto; display: flex; gap: 8px; }
 .modal__foot .left { margin-right: auto; display: flex; gap: 8px; }
 
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
