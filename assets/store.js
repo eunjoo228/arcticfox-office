@@ -122,55 +122,62 @@
   function startFirebaseListeners() {
     var firstLoad = 0;
     var total = COLLS.length + 1;
+    var settled = false;
 
-    function ready() {
-      firstLoad += 1;
-      if (firstLoad >= total) {
-        setStatus({
-          mode: 'firebase', connected: true, backend: fb.mode,
-          label: fb.mode === 'rtdb' ? 'Firebase 실시간 동기화' : 'Firestore 실시간 동기화',
-          detail: (config.projectId || '') + (fb.user ? ' · 로그인됨' : ''),
-          error: null, lastSync: nowISO()
-        });
+    return new Promise(function (resolve, reject) {
+      function ready() {
+        firstLoad += 1;
+        if (firstLoad >= total && !settled) {
+          settled = true;
+          setStatus({
+            mode: 'firebase', connected: true, backend: fb.mode,
+            label: fb.mode === 'rtdb' ? 'Firebase 실시간 동기화' : 'Firestore 실시간 동기화',
+            detail: (config.projectId || '') + (fb.user ? ' · 로그인됨' : ''),
+            error: null, lastSync: nowISO()
+          });
+          resolve();
+        }
       }
-    }
-    function fail(err) {
-      if (err && (err.code === 'auth/...')) return;
-      setStatus({ mode: 'firebase', connected: false, error: firebaseErrorText(err), label: 'Firebase 연결 오류' });
-    }
+      function fail(err) {
+        if (settled) return;
+        settled = true;
+        setStatus({ mode: 'firebase', connected: false, error: firebaseErrorText(err), label: 'Firebase 연결 오류' });
+        reject(err);
+      }
 
-    COLLS.forEach(function (coll) {
+      COLLS.forEach(function (coll) {
+        if (fb.mode === 'rtdb') {
+          fb.db.ref('office/' + coll).on('value', function (snap) {
+            state[coll] = snap.val() || {};
+            ready();
+            emit();
+          }, fail);
+        } else {
+          fb.db.collection('office_' + coll).onSnapshot(function (snap) {
+            var out = {};
+            snap.forEach(function (doc) { out[doc.id] = Object.assign({ id: doc.id }, doc.data()); });
+            state[coll] = out;
+            ready();
+            emit();
+          }, fail);
+        }
+      });
+
       if (fb.mode === 'rtdb') {
-        fb.db.ref('office/' + coll).on('value', function (snap) {
-          state[coll] = snap.val() || {};
+        fb.db.ref('office/settings').on('value', function (snap) {
+          var v = snap.val();
+          if (v && v.rules) state.settings = v;
           ready();
           emit();
-        }, function (err) { fail(err); });
+        }, fail);
       } else {
-        fb.db.collection('office_' + coll).onSnapshot(function (snap) {
-          var out = {};
-          snap.forEach(function (doc) { out[doc.id] = Object.assign({ id: doc.id }, doc.data()); });
-          state[coll] = out;
+        fb.db.collection('office_settings').doc('meta').onSnapshot(function (doc) {
+          if (doc.exists && doc.data().rules) state.settings = doc.data();
           ready();
           emit();
-        }, function (err) { fail(err); });
+        }, fail);
       }
     });
-
-    if (fb.mode === 'rtdb') {
-      fb.db.ref('office/settings').on('value', function (snap) {
-        var v = snap.val();
-        if (v && v.rules) state.settings = v;
-        ready();
-        emit();
-      }, function (err) { fail(err); });
-    } else {
-      fb.db.collection('office_settings').doc('meta').onSnapshot(function (doc) {
-        if (doc.exists && doc.data().rules) state.settings = doc.data();
-        ready();
-        emit();
-      }, function (err) { fail(err); });
-    }
   }
 
   /* collections: Firestore 문서 1건 안에 들어갈 수 있는 형태로 정리 */
@@ -236,11 +243,19 @@
       loadLocal();
       if (config && config.apiKey && config.projectId) {
         setStatus({ label: 'Firebase 연결 중…', detail: config.projectId });
+        var savedConfig = config;
         initFirebase(config, null).then(function () {
-          startFirebaseListeners();
+          return new Promise(function (resolve, reject) {
+            var timer = setTimeout(resolve, 9000);
+            startFirebaseListeners().then(function () { clearTimeout(timer); resolve(); }, function (e) { clearTimeout(timer); reject(e); });
+          });
         }).catch(function (err) {
           console.warn(err);
-          setStatus({ mode: 'local', connected: true, error: 'Firebase 설정은 저장되어 있지만 연결하지 못해 이 브라우저 저장소로 동작 중입니다.', label: '이 브라우저에 저장', detail: 'localStorage' });
+          try { if (global.firebase && global.firebase.apps.length) global.firebase.app().delete(); } catch (e) {}
+          fb = { app: null, mode: null, db: null, root: null, user: null };
+          config = savedConfig;
+          loadLocal();
+          setStatus({ mode: 'local', connected: true, label: '이 브라우저에 저장', detail: 'localStorage', error: '저장된 Firebase 설정으로 연결하지 못해 이 브라우저 저장소로 표시 중입니다. (' + firebaseErrorText(err) + ')' });
         });
       }
       window.addEventListener('storage', function (e) {
@@ -259,8 +274,15 @@
       try {
         await initFirebase(cfg, creds);
         config = cfg;
+        var listeners = startFirebaseListeners();
+        var outcome = await new Promise(function (resolve) {
+          var timer = setTimeout(function () { resolve('slow'); }, 9000);
+          listeners.then(function () { clearTimeout(timer); resolve('ok'); },
+            function () { clearTimeout(timer); resolve('fail'); });
+        });
         try { localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); } catch (e) {}
-        startFirebaseListeners();
+        if (outcome === 'fail') return false;
+        if (outcome === 'slow') setStatus({ label: 'Firebase 연결 확인 중', detail: cfg.projectId || '' });
         return true;
       } catch (err) {
         console.warn(err);
@@ -274,7 +296,8 @@
       try {
         var res = await global.firebase.auth().signInWithEmailAndPassword(email, password);
         fb.user = res.user;
-        setStatus({ detail: (config && config.projectId ? config.projectId + ' · ' : '') + '로그인됨', error: null });
+        setStatus({ label: '로그인 확인 중…', error: null });
+        startFirebaseListeners().catch(function () {});
         return res.user;
       } catch (err) {
         setStatus({ error: firebaseErrorText(err) });
