@@ -90,6 +90,9 @@
     if (/auth\/invalid|wrong-password|user-not-found|invalid-credential/i.test(code)) {
       return '로그인 정보가 맞지 않습니다. 이메일과 비밀번호를 확인해 주세요.';
     }
+    if (/timeout/i.test(code)) {
+      return 'Firebase 서버 응답이 없습니다. databaseURL, 보안 규칙, 네트워크를 확인해 주세요.';
+    }
     if (/network|unavailable/i.test(code)) {
       return 'Firebase에 연결하지 못했습니다. databaseURL과 네트워크를 확인해 주세요.';
     }
@@ -246,11 +249,12 @@
         var savedConfig = config;
         initFirebase(config, null).then(function () {
           return new Promise(function (resolve, reject) {
-            var timer = setTimeout(resolve, 9000);
+            var timer = setTimeout(function () { reject(new Error('timeout')); }, 9000);
             startFirebaseListeners().then(function () { clearTimeout(timer); resolve(); }, function (e) { clearTimeout(timer); reject(e); });
           });
         }).catch(function (err) {
           console.warn(err);
+          if (!err || !err.code) err = new Error('timeout');
           try { if (global.firebase && global.firebase.apps.length) global.firebase.app().delete(); } catch (e) {}
           fb = { app: null, mode: null, db: null, root: null, user: null };
           config = savedConfig;
@@ -282,7 +286,10 @@
         });
         try { localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg)); } catch (e) {}
         if (outcome === 'fail') return false;
-        if (outcome === 'slow') setStatus({ label: 'Firebase 연결 확인 중', detail: cfg.projectId || '' });
+        if (outcome === 'slow') {
+          setStatus({ mode: 'firebase', connected: false, label: 'Firebase 응답 없음', detail: cfg.projectId || '', error: 'Firebase 서버 응답이 없습니다. databaseURL, 보안 규칙, 네트워크를 확인해 주세요.' });
+          return false;
+        }
         return true;
       } catch (err) {
         console.warn(err);
