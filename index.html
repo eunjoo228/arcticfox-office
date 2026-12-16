@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>아틱폭스 오피스 · ARCTIC FOX Lash Atelier</title>
+<meta name="description" content="아틱폭스 속눈썹 시술샵 오피스 — 오늘의 예약·시술 보드, 고객·리터치 관리, 매장 규정 복사, Firebase 실시간 연동.">
+<meta name="theme-color" content="#1B3B2B">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231B3B2B'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='26' fill='%23F7F3EA' text-anchor='middle'%3EAF%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="masthead">
+    <div class="masthead__inner">
+      <div class="brand">
+        <div class="brand__seal">AF</div>
+        <div>
+          <p class="brand__eyebrow">ARCTIC FOX · Lash Atelier</p>
+          <h1 class="brand__name">아틱폭스 오피스</h1>
+          <p class="brand__sub">가정동 루원시티 · 벨라미1차 506-7호</p>
+        </div>
+      </div>
+      <div class="masthead__meta">
+        <p class="masthead__date" id="masthead-date">—</p>
+        <span class="sync-pill" id="sync-pill"><span class="sync-pill__dot"></span><span class="sync-pill__label">불러오는 중</span></span>
+        <button class="btn btn--light btn--sm" data-action="tab" data-view="settings">연동 설정</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="오피스 메뉴">
+    <button class="tab is-active" data-action="tab" data-view="board">오늘의 보드</button>
+    <button class="tab" data-action="tab" data-view="customers">고객 · 리터치</button>
+    <button class="tab" data-action="tab" data-view="rules">규정 · 공지</button>
+    <button class="tab" data-action="tab" data-view="settings">연동 설정</button>
+  </nav>
+
+  <main>
+    <!-- ── 오늘의 보드 ─────────────────────────────────── -->
+    <section class="view is-active" id="view-board">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">The Daily Board</p>
+          <h2 id="board-date-label">오늘</h2>
+        </div>
+        <div class="view-head__tools">
+          <div class="datebar">
+            <button class="btn btn--ghost btn--sm" data-action="day" data-n="-1" aria-label="이전 날">←</button>
+            <input type="date" id="board-date" aria-label="날짜 선택">
+            <button class="btn btn--ghost btn--sm" data-action="day" data-n="1" aria-label="다음 날">→</button>
+          </div>
+          <button class="btn btn--ghost btn--sm" data-action="today">오늘</button>
+          <button class="btn btn--ghost btn--sm" data-action="copy-day">일정 복사</button>
+          <button class="btn btn--primary btn--sm" data-action="add-res">+ 예약 추가</button>
+        </div>
+      </div>
+
+      <div class="stat-strip" id="board-stats"></div>
+
+      <div class="board" id="board-columns"></div>
+
+      <div class="rail">
+        <section class="panel">
+          <div class="panel__head">
+            <h3>챙길 일</h3>
+            <span class="panel__note" id="task-note"></span>
+          </div>
+          <ul class="task-list" id="rail-tasks"></ul>
+          <form class="inline-form" id="task-form">
+            <input type="text" name="title" placeholder="할 일을 적고 Enter" aria-label="할 일 추가">
+            <button class="btn btn--sm btn--ghost" type="submit">추가</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <div class="panel__head">
+            <h3>메모</h3>
+            <span class="panel__note">선택한 날짜</span>
+          </div>
+          <ul class="memo-list" id="rail-memos"></ul>
+          <form class="inline-form" id="memo-form">
+            <input type="text" name="text" placeholder="메모를 적고 Enter" aria-label="메모 추가">
+            <button class="btn btn--sm btn--ghost" type="submit">추가</button>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <!-- ── 고객 · 리터치 ───────────────────────────────── -->
+    <section class="view" id="view-customers">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">Clients &amp; Retouch</p>
+          <h2>고객 · 리터치</h2>
+          <p class="hint" style="font-size:12.5px;color:var(--muted);margin-top:8px">마지막 시술 21일 기준 · 리터치는 50% 금액 · 2~3주차에 안내</p>
+        </div>
+        <div class="view-head__tools">
+          <span class="panel__note" id="customer-summary"></span>
+          <button class="btn btn--primary btn--sm" data-action="add-customer">+ 고객 추가</button>
+        </div>
+      </div>
+
+      <div class="customer-tools">
+        <label class="search-box">
+          <span aria-hidden="true">⌕</span>
+          <input id="customer-search" type="search" placeholder="이름 또는 연락처로 찾기" aria-label="고객 검색">
+        </label>
+      </div>
+
+      <div class="customer-list" id="customer-list"></div>
+    </section>
+
+    <!-- ── 규정 · 공지 ─────────────────────────────────── -->
+    <section class="view" id="view-rules">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">Store Policy</p>
+          <h2>규정 · 공지</h2>
+          <p class="hint" style="font-size:12.5px;color:var(--muted);margin-top:8px">복사해서 네이버 톡톡·문자·플레이스 공지에 그대로 붙여넣으세요.</p>
+        </div>
+      </div>
+
+      <div class="rule-section">
+        <div class="rule-section__head">
+          <h3>운영 규정</h3>
+          <button class="btn btn--ghost btn--sm" data-action="add-rule" data-kind="rules">+ 규정 추가</button>
+        </div>
+        <div class="rule-grid" id="rules-rules"></div>
+      </div>
+
+      <div class="rule-section">
+        <div class="rule-section__head">
+          <h3>공지 · 문자 템플릿</h3>
+          <button class="btn btn--ghost btn--sm" data-action="add-rule" data-kind="notices">+ 문구 추가</button>
+        </div>
+        <div class="rule-grid" id="rules-notices"></div>
+      </div>
+
+      <p class="hint">중괄호 <b>{고객명}</b> <b>{날짜}</b> <b>{시간}</b> <b>{시술명}</b> 부분만 바꿔서 보내면 됩니다.</p>
+    </section>
+
+    <!-- ── 연동 설정 ───────────────────────────────────── -->
+    <section class="view" id="view-settings">
+      <div class="view-head">
+        <div>
+          <p class="eyebrow">Sync &amp; Integration</p>
+          <h2>연동 설정</h2>
+          <p class="hint" style="font-size:12.5px;color:var(--muted);margin-top:8px">설정 없이도 이 브라우저에 바로 저장됩니다. Firebase를 연결하면 휴대폰·PC가 실시간으로 같은 데이터를 봅니다.</p>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <div>
+          <section class="card">
+            <div class="card__head">
+              <div>
+                <h3>Firebase 연결</h3>
+                <p class="hint">Firebase 콘솔 → 프로젝트 설정 → 내 앱의 <b>firebaseConfig</b> 값을 아래에 붙여넣으세요.</p>
+              </div>
+            </div>
+
+            <div id="connection-status" class="status-box" style="margin-bottom:16px"></div>
+
+            <form id="cfg-form">
+              <div class="field-group" style="margin-bottom:12px">
+                <label>firebaseConfig 붙여넣기 (선택)</label>
+                <textarea class="field" name="paste" placeholder='{ "apiKey": "...", "authDomain": "...", "databaseURL": "...", "projectId": "..." }' style="min-height:64px;font-family:ui-monospace,Menlo,monospace;font-size:11.5px"></textarea>
+              </div>
+
+              <div class="form-grid">
+                <div class="field-group full"><label>apiKey</label><input class="field" name="apiKey" placeholder="AIza..." autocomplete="off"></div>
+                <div class="field-group"><label>projectId</label><input class="field" name="projectId" placeholder="arcticfox-office" autocomplete="off"></div>
+                <div class="field-group"><label>authDomain</label><input class="field" name="authDomain" placeholder="....firebaseapp.com" autocomplete="off"></div>
+                <div class="field-group full"><label>databaseURL (Realtime Database)</label><input class="field" name="databaseURL" placeholder="https://....firebaseio.com" autocomplete="off"></div>
+                <div class="field-group full"><label>appId (선택)</label><input class="field" name="appId" placeholder="1:...:web:..." autocomplete="off"></div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn--primary" type="submit">저장하고 연결</button>
+                <button class="btn btn--ghost" type="button" data-action="disconnect">연결 해제</button>
+              </div>
+              <p class="hint"><b>databaseURL</b>이 있으면 Realtime Database, 없으면 Firestore로 연결합니다.</p>
+            </form>
+          </section>
+
+          <section class="card" id="fb-user-row" hidden>
+            <h3>Firebase 로그인 (선택)</h3>
+            <p class="hint">데이터베이스 규칙을 “로그인한 사용자만”으로 잠글 때 사용합니다. 이메일·비밀번호는 저장되지 않습니다.</p>
+            <form id="signin-form" style="margin-top:12px">
+              <div class="form-grid">
+                <div class="field-group"><label>이메일</label><input class="field" name="email" type="email" autocomplete="username"></div>
+                <div class="field-group"><label>비밀번호</label><input class="field" name="password" type="password" autocomplete="current-password"></div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn--primary" type="button" data-action="signin">로그인</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card">
+            <h3>외부 AI 연동 (메타 뮤즈 등)</h3>
+            <p class="hint">오피스 데이터는 아래 JSON 구조로 저장됩니다. 뮤즈에게 이 구조를 알려 주고, 내보낸 JSON을 붙여넣거나 Firebase 주소를 읽게 하면 예약·메모를 함께 정리할 수 있습니다. 자세한 내용은 <b>README.md</b> 참고.</p>
+            <pre class="code">/office/reservations/{id}
+  { date, time, duration, customer, phone, service,
+    channel: "owner"|"membership"|"semi",
+    status: "booked"|"inprogress"|"done"|"noshow"|"cancelled",
+    memo, price, createdAt, updatedAt }
+
+/office/customers/{id}
+  { name, phone, lastServiceDate, lastService,
+    retouchCheckedAt, retouchNote, memo, history[] }
+
+/office/memos/{id}
+  { date, text, time, createdAt, updatedAt }
+
+/office/tasks/{id}
+  { title, due, kind, customerName, done, doneAt }</pre>
+          </section>
+        </div>
+
+        <div>
+          <section class="card">
+            <h3>데이터</h3>
+            <p class="hint">기기 변경이나 백업 전에 JSON으로 내보내 두면 안전합니다.</p>
+            <div class="form-actions">
+              <button class="btn btn--ghost btn--sm" data-action="copy-json">JSON 복사</button>
+              <button class="btn btn--ghost btn--sm" data-action="download-json">파일로 내보내기</button>
+              <button class="btn btn--ghost btn--sm" data-action="import-json">JSON 가져오기</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>화면 미리보기</h3>
+            <p class="hint">처음 쓸 때 빈 화면이 어색하면 예시 데이터를 넣어 모양을 확인하세요. 실제 데이터가 아닙니다.</p>
+            <div class="form-actions">
+              <button class="btn btn--ghost btn--sm" data-action="seed-demo">예시 데이터 넣기</button>
+              <button class="btn btn--ghost btn--sm" data-action="clear-demo">예시 데이터 지우기</button>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>매장 정보</h3>
+            <dl class="kv">
+              <dt>주소</dt><dd>인천 서구 염곡로464번길 30 벨라미1차 506-7호</dd>
+              <dt>주차</dt><dd>건물 주차 1시간 무료</dd>
+              <dt>얼리</dt><dd>AM 08:00 – 09:00</dd>
+              <dt>심야</dt><dd>PM 08:00 – AM 01:00</dd>
+              <dt>카카오톡</dt><dd>Arcticfox.</dd>
+            </dl>
+            <p class="hint" style="margin-top:14px">이 페이지는 GitHub Pages(<b>eunjoo228.github.io/arcticfox-office</b>)에 공개되어 있습니다. 고객 연락처 같은 민감한 정보는 Firebase 규칙으로 잠그거나 입력하지 마세요.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span class="serif">Arctic Fox · Lash Atelier</span>
+    <span>예약금 15,000원 · 리터치 21일 50% · 지각 10분 · 주차 1시간</span>
+  </footer>
+</div>
+
+<dialog class="modal" id="modal">
+  <div class="modal__inner">
+    <header class="modal__head">
+      <div>
+        <p class="eyebrow modal__eyebrow"></p>
+        <h3 class="modal__title"></h3>
+      </div>
+      <button type="button" class="modal__close" data-action="close-modal" aria-label="닫기">✕</button>
+    </header>
+    <div class="modal__body"></div>
+    <div class="modal__foot"></div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/content.js"></script>
+<script src="assets/store.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
